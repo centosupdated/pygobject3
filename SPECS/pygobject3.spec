@@ -22,7 +22,7 @@
 
 Name: pygobject3
 Version: 3.8.2
-Release: 2.1%{?dist}
+Release: 4%{?dist}
 License: LGPLv2+ and MIT
 Group: Development/Languages
 Summary: Python 2 bindings for GObject Introspection
@@ -271,6 +271,12 @@ xvfb-run make DESTDIR=$RPM_BUILD_ROOT check %{verbosity}
 %endif # with_python3
 
 %changelog
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 3.8.2-4
+- Mass rebuild 2014-01-24
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 3.8.2-3
+- Mass rebuild 2013-12-27
+
 * Thu Sep  5 2013 Paul W. Frields <pfrields@redhat.com> - 3.8.2-2.1
 - Rebuild for ppc64 (rhbz #978762)
 
