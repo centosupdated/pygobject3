@@ -1,6 +1,6 @@
-# Last updated for version 3.7.5.1
-%define glib2_version                  2.35.7
-%define gobject_introspection_version  1.34.2
+# Last updated for version 3.14.0
+%define glib2_version                  2.38.0
+%define gobject_introspection_version  1.39.0
 %define python2_version                2.3.5
 
 %if 0%{?fedora} > 12
@@ -16,76 +16,26 @@
   %global verbosity %{nil}
 %endif
 
-%global with_check 1
+%global with_check 0
 
 ### Abstract ###
 
 Name: pygobject3
-Version: 3.8.2
-Release: 6%{?dist}
+Version: 3.14.0
+Release: 3%{?dist}
 License: LGPLv2+ and MIT
 Group: Development/Languages
 Summary: Python 2 bindings for GObject Introspection
 URL: https://live.gnome.org/PyGObject
 #VCS: git:git://git.gnome.org/pygobject
-Source: http://ftp.gnome.org/pub/GNOME/sources/pygobject/3.8/pygobject-%{version}.tar.xz
+Source: http://ftp.gnome.org/pub/GNOME/sources/pygobject/3.14/pygobject-%{version}.tar.xz
 
-# Add these additional exclusions to the pep8 rules in "make check":
-#   E127 continuation line over-indented for visual indent
-# Not yet sent upstream
-Patch1: ignore-more-pep8-errors.patch
+Patch0: 0001-Avoid-a-silent-long-to-int-truncation.patch
 
-# Mark some tests as known to fail; currently:
-#
-# On i686:
-#  ======================================================================
-#  FAIL: test_strv (test_gi.TestPropertiesObject)
-#  ----------------------------------------------------------------------
-#  Traceback (most recent call last):
-#    File "/builddir/build/BUILD/pygobject-3.3.4/tests/test_gi.py", line 2205, in test_strv
-#      self.assertEqual(self.obj.props.some_strv, ['hello', 'world'])
-#  AssertionError: Lists differ: ['hello'] != ['hello', 'world']
-#  Second list contains 1 additional elements.
-#  First extra element 1:
-#  world
-#  - ['hello']
-#  + ['hello', 'world']
-#  ----------------------------------------------------------------------
-#
-# Intermittently:
-#  ======================================================================
-#  FAIL: test_python_calls_sync (test_gdbus.TestGDBusClient)
-#  ----------------------------------------------------------------------
-#  Traceback (most recent call last):
-#    File "/builddir/build/BUILD/pygobject-3.3.4/tests/test_gdbus.py", line 140, in test_python_calls_sync
-#      self.assertTrue('Timeout' in str(e), str(e))
-#  AssertionError: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not get PID of name '1': no such name
-#  ----------------------------------------------------------------------
-#
-# Not yet sent upstream
-Patch2: pygobject-3.3.4-known-failures.patch
+# https://bugzilla.redhat.com/1247996
+# which reverts https://bugzilla.gnome.org/709183
+Patch1: pygobject-3.14.0-allow-static-module-import.patch
 
-# Add regression test for rhbz#842880
-# Not yet sent upstream:
-Patch3: test-list-marshalling.patch
-
-# Disable a test that still fails on ppc64 (see
-#   https://bugzilla.redhat.com/show_bug.cgi?id=924425#c7 )
-# Filed upstream as:
-#  https://bugzilla.gnome.org/show_bug.cgi?id=697138
-Patch5: pygobject-3.8.0-known-failures.txt
-
-# Re-add support for passing GValue's by reference
-# https://bugzilla.gnome.org/show_bug.cgi?id=701058
-Patch6: pygobject-3.8.2-pass-gvalues-by-reference.patch
-
-# Fix memory leak for caller allocated GValue out arguments
-# https://bugzilla.gnome.org/show_bug.cgi?id=709397
-Patch7: pygobject-3.8.2-gvalue-memory-leak.patch
-
-### Build Dependencies ###
-
-BuildRequires: chrpath
 BuildRequires: glib2-devel >= %{glib2_version}
 BuildRequires: gobject-introspection-devel >= %{gobject_introspection_version}
 BuildRequires: python2-devel >= %{python2_version}
@@ -117,10 +67,10 @@ BuildRequires: dejavu-serif-fonts
 BuildRequires: dbus-x11
 %endif # with_check
 
-Requires: %{name}-base = %{version}-%{release}
+Requires: %{name}-base%{?_isa} = %{version}-%{release}
 
 # The cairo override module depends on this
-Requires: pycairo
+Requires: pycairo%{?_isa}
 
 %description
 The %{name} package provides a convenient wrapper for the GObject library
@@ -129,7 +79,7 @@ for use in Python programs.
 %package base
 Summary: Python 2 bindings for GObject Introspection base package
 Group: Development/Languages
-Requires: gobject-introspection >= %{gobject_introspection_version}
+Requires: gobject-introspection%{?_isa} >= %{gobject_introspection_version}
 
 %description base
 This package provides the non-cairo specific bits of the GObject Introspection
@@ -138,10 +88,8 @@ library.
 %package devel
 Summary: Development files for embedding PyGObject introspection support
 Group: Development/Languages
-Requires: %{name} = %{version}-%{release}
-Requires: glib2-devel
-Requires: gobject-introspection-devel
-Requires: pkgconfig
+Requires: %{name}%{?_isa} = %{version}-%{release}
+Requires: gobject-introspection-devel%{?_isa}
 
 %description devel
 This package contains files required to embed PyGObject
@@ -152,8 +100,8 @@ Summary: Python 3 bindings for GObject Introspection
 Group: Development/Languages
 
 # The cairo override module depends on this
-Requires: python3-cairo
-Requires: gobject-introspection >= %{gobject_introspection_version}
+Requires: python3-cairo%{?_isa}
+Requires: gobject-introspection%{?_isa} >= %{gobject_introspection_version}
 
 %description -n python3-gobject
 The python3-gobject package provides a convenient wrapper for the GObject 
@@ -164,12 +112,9 @@ for use in Python 3 programs.
 
 %prep
 %setup -q -n pygobject-%{version}
-%patch1 -p1 -b .ignore-more-pep8-errors
-%patch2 -p1 -b .known-failures
-%patch3 -p1 -b .test-list-marshalling
-%patch5 -p1
-%patch6 -p1 -b .pass-gvalues-by-reference
-%patch7 -p1 -b .gvalue-memory-leak
+
+%patch0 -p1 -b .avoid-long-trunc
+%patch1 -p1 -b .allow-static-module-import
 
 %if 0%{?with_python3}
 rm -rf %{py3dir}
@@ -202,15 +147,11 @@ export PYTHON
 make DESTDIR=$RPM_BUILD_ROOT install %{verbosity}
 popd
 
-chrpath --delete $RPM_BUILD_ROOT%{python3_sitearch}/gi/{*.so,*/*.so}
-
 %endif # with_python3
 
 make DESTDIR=$RPM_BUILD_ROOT install %{verbosity}
 find $RPM_BUILD_ROOT -name '*.la' -delete
 find $RPM_BUILD_ROOT -name '*.a' -delete
-
-chrpath --delete $RPM_BUILD_ROOT%{python_sitearch}/gi/{*.so,*/*.so}
 
 # Don't include makefiles in the installed docs, in order to avoid creating
 # multilib conflicts
@@ -254,7 +195,6 @@ xvfb-run make DESTDIR=$RPM_BUILD_ROOT check %{verbosity}
 %files base
 %defattr(644, root, root, 755)
 %doc AUTHORS NEWS README COPYING
-%{_libdir}/libpyglib-gi-2.0-python.so*
 %dir %{python_sitearch}/gi
 %{python_sitearch}/gi/*
 %exclude %{python_sitearch}/gi/_gi_cairo.so
@@ -272,7 +212,6 @@ xvfb-run make DESTDIR=$RPM_BUILD_ROOT check %{verbosity}
 %files -n python3-gobject
 %defattr(644, root, root, 755)
 %doc AUTHORS NEWS README COPYING
-%{_libdir}/libpyglib-gi-2.0-python3.so*
 %dir %{python3_sitearch}/gi
 %{python3_sitearch}/gi/*
 %{python3_sitearch}/pygobject-*.egg-info
@@ -281,28 +220,110 @@ xvfb-run make DESTDIR=$RPM_BUILD_ROOT check %{verbosity}
 %endif # with_python3
 
 %changelog
-* Fri Sep 26 2014 Matthew Barnes <mbarnes@redhat.com> - 3.8.2-6
-- Fix memory leak for caller allocated GValue out arguments.
-- Resolves: rhbz#1015413
+* Tue Sep 15 2015 Matthew Barnes <mbarnes@redhat.com> - 3.14.0-3
+- Allow importing static modules to fix RHEL7 rebase regressions
 
-* Mon Sep 15 2014 Matthew Barnes <mbarnes@redhat.com> - 3.8.2-5
-- Re-add support for passing GValue's by reference.
-- Resolves: rhbz#1138372
+* Fri May 22 2015 Rui Matos <rmatos@redhat.com> - 3.14.0-2
+- Add patch to fix a coverity issue
+  https://bugzilla.gnome.org/show_bug.cgi?id=749698
 
-* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 3.8.2-4
-- Mass rebuild 2014-01-24
+* Mon Sep 22 2014 Kalev Lember <kalevlember@gmail.com> - 3.14.0-1
+- Update to 3.14.0
 
-* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 3.8.2-3
-- Mass rebuild 2013-12-27
+* Tue Sep 16 2014 Kalev Lember <kalevlember@gmail.com> - 3.13.92-1
+- Update to 3.13.92
 
-* Thu Sep  5 2013 Paul W. Frields <pfrields@redhat.com> - 3.8.2-2.1
-- Rebuild for ppc64 (rhbz #978762)
+* Tue Sep 02 2014 Kalev Lember <kalevlember@gmail.com> - 3.13.91-1
+- Update to 3.13.91
 
-* Sun Jun 02 2013 Kalev Lember <kalevlember@gmail.com> - 3.8.2-2
+* Thu Aug 21 2014 Kalev Lember <kalevlember@gmail.com> - 3.13.90-2
+- Backport a fix for virt-manager crash (#1130758)
+
+* Tue Aug 19 2014 Kalev Lember <kalevlember@gmail.com> - 3.13.90-1
+- Update to 3.13.90
+
+* Sun Aug 17 2014 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 3.13.4-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_21_22_Mass_Rebuild
+
+* Fri Aug 15 2014 Kalev Lember <kalevlember@gmail.com> - 3.13.4-1
+- Update to 3.13.4
+
+* Tue Jun 24 2014 Richard Hughes <rhughes@redhat.com> - 3.13.3-1
+- Update to 3.13.3
+
+* Sat Jun 07 2014 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 3.13.2-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_21_Mass_Rebuild
+
+* Mon May 26 2014 Kalev Lember <kalevlember@gmail.com> - 3.13.2-1
+- Update to 3.13.2
+- Drop old testsuite patches
+
+* Mon May 12 2014 Bohuslav Kabrda <bkabrda@redhat.com> - 3.13.1-2
+- Rebuilt for https://fedoraproject.org/wiki/Changes/Python_3.4
+
+* Tue Apr 29 2014 Richard Hughes <rhughes@redhat.com> - 3.13.1-1
+- Update to 3.13.1
+
+* Tue Apr 15 2014 Kalev Lember <kalevlember@gmail.com> - 3.12.1-1
+- Update to 3.12.1
+
+* Sat Apr 05 2014 Kalev Lember <kalevlember@gmail.com> - 3.12.0-2
+- Update dep versions
+- Tighten deps with %%_isa
+
+* Mon Mar 24 2014 Richard Hughes <rhughes@redhat.com> - 3.12.0-1
+- Update to 3.12.0
+
+* Tue Mar 18 2014 Richard Hughes <rhughes@redhat.com> - 3.11.92-1
+- Update to 3.11.92
+
+* Tue Mar 04 2014 Richard Hughes <rhughes@redhat.com> - 3.11.91-1
+- Update to 3.11.91
+
+* Tue Feb 18 2014 Richard Hughes <rhughes@redhat.com> - 3.11.90-1
+- Update to 3.11.90
+
+* Wed Feb 05 2014 Richard Hughes <rhughes@redhat.com> - 3.11.5-1
+- Update to 3.11.5
+
+* Tue Jan 14 2014 Richard Hughes <rhughes@redhat.com> - 3.11.4-1
+- Update to 3.11.4
+
+* Tue Dec 17 2013 Richard Hughes <rhughes@redhat.com> - 3.11.3-1
+- Update to 3.11.3
+
+* Mon Nov 18 2013 Richard Hughes <rhughes@redhat.com> - 3.11.2-1
+- Update to 3.11.2
+
+* Tue Oct 29 2013 Richard Hughes <rhughes@redhat.com> - 3.11.1-1
+- Update to 3.11.1
+
+* Wed Sep 25 2013 Kalev Lember <kalevlember@gmail.com> - 3.10.0-1
+- Update to 3.10.0
+
+* Wed Sep 18 2013 Kalev Lember <kalevlember@gmail.com> - 3.9.92-1
+- Update to 3.9.92
+
+* Tue Sep 03 2013 Kalev Lember <kalevlember@gmail.com> - 3.9.91-1
+- Update to 3.9.91
+
+* Thu Aug 22 2013 Kalev Lember <kalevlember@gmail.com> - 3.9.90-1
+- Update to 3.9.90
+
+* Fri Aug  9 2013 Daniel Drake <dsd@laptop.org> - 3.9.5-1
+- Update to 3.9.5
+
+* Sun Aug 04 2013 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 3.9.2-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_20_Mass_Rebuild
+
+* Sun Jun 02 2013 Kalev Lember <kalevlember@gmail.com> - 3.9.2-1
+- Update to 3.9.2
+
+* Sun Jun 02 2013 Kalev Lember <kalevlember@gmail.com> - 3.9.1-2
 - Disable pyflakes tests to avoid failures with too new pyflakes 0.7.2
 
-* Mon May 13 2013 Richard Hughes <rhughes@redhat.com> - 3.8.2-1
-- Update to 3.8.2
+* Fri May 10 2013 Richard Hughes <rhughes@redhat.com> - 3.9.1-1
+- Update to 3.9.1
 
 * Thu Apr 25 2013 Peter Robinson <pbrobinson@fedoraproject.org> 3.8.1-2
 - Add upstream patch to fix Sugar (RHBZ 947538)
