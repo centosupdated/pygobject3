@@ -10,7 +10,7 @@
 
 Name:           pygobject3
 Version:        3.28.3
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Python bindings for GObject Introspection
 
 License:        LGPLv2+ and MIT
@@ -38,6 +38,8 @@ BuildRequires:  dejavu-serif-fonts
 ## for dbus-launch, used by test_gdbus:
 BuildRequires:  dbus-x11
 %endif # with_check
+
+Patch0: 0001-IntrospectionModule-handle-two-threads-loading-type-.patch
 
 %description
 The %{name} package provides a convenient wrapper for the GObject library
@@ -72,6 +74,7 @@ This package contains files required to embed PyGObject
 
 %prep
 %setup -q -n pygobject-%{version}
+%patch0 -p1 -b .lockablock
 
 find -name '*.py' | xargs sed -i '1s|^#!python|#!%{__python3}|'
 
@@ -126,6 +129,11 @@ xvfb-run make DESTDIR=$RPM_BUILD_ROOT check V=1
 %{_libdir}/pkgconfig/pygobject-3.0.pc
 
 %changelog
+* Thu Jun 11 2020 Ray Strode <rstrode@redhat.com> - 3.28.3-2
+- Add lock to avoid two type object wrappers getting generated at
+  the same time in multi-threaded programs.
+  Resolves: #1844578
+
 * Fri Aug 10 2018 Kalev Lember <klember@redhat.com> - 3.28.3-1
 - Update to 3.28.3
 
